@@ -1,0 +1,129 @@
+--- a/node_modules/react-native-keyboard-controller/ios/interactive/KeyboardAreaExtender.swift
++++ b/node_modules/react-native-keyboard-controller/ios/interactive/KeyboardAreaExtender.swift
+@@ -5,8 +5,12 @@
+ //  Created by Kiryl Ziusko on 02/11/2024.
+ //
+ 
++import UIKit
++
+ class KeyboardAreaExtender: NSObject {
+   private var currentInputAccessoryView: InvisibleInputAccessoryView?
++  private weak var keyboardLayoutGuideView: UIView?
++  private var previousDismissPadding: CGFloat = 0
+ 
+   @objc static let shared = KeyboardAreaExtender()
+ 
+@@ -18,6 +22,22 @@
+       name: .keyboardDidAppear,
+       object: nil
+     )
++    NotificationCenter.default.addObserver(
++      self,
++      selector: #selector(resetDismissPadding),
++      name: UIResponder.keyboardDidHideNotification,
++      object: nil
++    )
++    if #available(iOS 26.0, *) {
++      for name in [UITextField.textDidBeginEditingNotification, UITextView.textDidBeginEditingNotification] {
++        NotificationCenter.default.addObserver(
++          self,
++          selector: #selector(keyboardDidAppear),
++          name: name,
++          object: nil
++        )
++      }
++    }
+   }
+ 
+   deinit {
+@@ -29,6 +49,7 @@
+   }
+ 
+   func hide() {
++    resetDismissPadding()
+     if isVisible {
+       NotificationCenter.default.post(
+         name: .shouldIgnoreKeyboardEvents, object: nil, userInfo: ["ignore": true]
+@@ -38,11 +59,31 @@
+   }
+ 
+   func remove() {
++    resetDismissPadding()
+     currentInputAccessoryView = nil
+   }
+ 
+   func updateHeight(to newHeight: CGFloat, for nativeID: String) {
+-    if UIResponder.current.nativeID == nativeID {
++    let responder = UIResponder.current
++    guard responder.nativeID == nativeID else { return }
++
++    if #available(iOS 26.0, *) {
++      guard let activeTextInput = responder as? TextInput,
++            activeTextInput.inputAccessoryView == nil,
++            let view = UIApplication.topViewController()?.view
++      else {
++        resetDismissPadding()
++        return
++      }
++
++      if keyboardLayoutGuideView !== view {
++        resetDismissPadding()
++        keyboardLayoutGuideView = view
++        previousDismissPadding = view.keyboardLayoutGuide.keyboardDismissPadding
++      }
++      // Extend the gesture without changing the keyboard frame with a synthetic accessory.
++      view.keyboardLayoutGuide.keyboardDismissPadding = newHeight
++    } else {
+       currentInputAccessoryView?.updateHeight(to: newHeight)
+     }
+   }
+@@ -53,6 +94,17 @@
+ 
+   @objc private func keyboardDidAppear(_: Notification) {
+     let responder = UIResponder.current
++    if #available(iOS 26.0, *) {
++      if let nativeID = responder.nativeID,
++         let offset = KeyboardOffsetProvider.shared.getOffset(forTextInputNativeID: nativeID)
++      {
++        updateHeight(to: CGFloat(truncating: offset), for: nativeID)
++      } else {
++        resetDismissPadding()
++      }
++      return
++    }
++
+     if let activeTextInput = responder as? TextInput,
+        let offset = KeyboardOffsetProvider.shared.getOffset(
+          forTextInputNativeID: responder.nativeID
+@@ -72,4 +124,11 @@
+       activeTextInput.reloadInputViews()
+     }
+   }
++
++  @objc private func resetDismissPadding() {
++    if #available(iOS 26.0, *) {
++      keyboardLayoutGuideView?.keyboardLayoutGuide.keyboardDismissPadding = previousDismissPadding
++    }
++    keyboardLayoutGuideView = nil
++  }
+ }
+--- a/node_modules/react-native-keyboard-controller/ios/interactive/KeyboardOffsetProvider.swift
++++ b/node_modules/react-native-keyboard-controller/ios/interactive/KeyboardOffsetProvider.swift
+@@ -6,6 +6,7 @@
+ //
+ 
+ import Foundation
++import UIKit
+ 
+ @objc(KeyboardOffsetProvider)
+ public class KeyboardOffsetProvider: NSObject {
+@@ -33,6 +34,9 @@
+   @objc public func removeOffset(forTextInputNativeID nativeID: String, withTag tag: NSNumber) {
+     // Ensure the tag matches before removing the entry
+     if let currentPair = offsetMap[nativeID], currentPair.tag == tag {
++      if #available(iOS 26.0, *), UIResponder.current.nativeID == nativeID {
++        KeyboardAreaExtender.shared.remove()
++      }
+       offsetMap.removeValue(forKey: nativeID)
+     }
+   }

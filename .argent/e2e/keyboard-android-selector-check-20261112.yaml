@@ -1,0 +1,9 @@
+version: 1
+requires:
+  platform: android
+  runtimeKind: mobile
+executionPrerequisite: Signed in with a self chat open and its empty composer visible.
+steps:
+  - assert:
+      visible:
+        id: composer
