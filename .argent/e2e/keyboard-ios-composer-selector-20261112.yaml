@@ -1,0 +1,9 @@
+version: 1
+requires:
+  platform: ios
+  runtimeKind: mobile
+executionPrerequisite: The personal chat composer is visible in Expensify keyboard.
+steps:
+  - assert:
+      visible:
+        id: composer

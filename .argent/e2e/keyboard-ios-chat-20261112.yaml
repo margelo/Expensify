@@ -1,0 +1,373 @@
+# Keyboard visibility and draft checks use the accessibility tree because the native runner tree omits keyboard keys and filled composer values.
+version: 1
+requires:
+  platform: ios
+  runtimeKind: mobile
+steps:
+  - echo: In the loaded personal chat with an empty composer, focus the composer to open the software keyboard.
+  - await:
+      visible:
+        id: composer
+      timeout: 10000
+  - tap:
+      id: composer
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: space
+      timeoutMs: 10000
+  - echo: Type a temporary two-line draft. Expect both lines to stay visible above the keyboard.
+  - tool: keyboard
+    args:
+      text: |-
+        Keyboard check
+        Second line
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: composer
+      expectedText: Second line
+      timeoutMs: 5000
+  - echo: Drag the message list down into the keyboard, then back up before releasing. This non-linear touch path tests
+      cancellation; expect the keyboard and two-line draft to remain.
+  - tool: gesture-custom
+    args:
+      interpolate: 10
+      events:
+        - type: Down
+          x: 0.5
+          y: 0.3885
+        - type: Move
+          x: 0.5
+          y: 0.5635
+          delayMs: 250
+        - type: Move
+          x: 0.5
+          y: 0.714
+          delayMs: 300
+        - type: Move
+          x: 0.5
+          y: 0.5635
+          delayMs: 300
+        - type: Move
+          x: 0.5
+          y: 0.3885
+          delayMs: 300
+        - type: Up
+          x: 0.5
+          y: 0.3885
+          delayMs: 50
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: space
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: composer
+      expectedText: Second line
+      timeoutMs: 5000
+  - echo: Drag the message list downward to fully dismiss the keyboard. Expect the composer and latest message to settle
+      together while preserving the draft.
+  - swipe:
+      from:
+        id: report-actions-list
+      to:
+        x: 0.5
+        y: 0.899
+      duration: 900
+      momentum: false
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: space
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: composer
+      expectedText: |-
+        Keyboard check
+        Second line
+      textMatch: equals
+      timeoutMs: 5000
+  - echo: Refocus the composer after dismissal. Expect the same two-line draft and software keyboard.
+  - tap:
+      id: composer
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: space
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: composer
+      expectedText: |-
+        Keyboard check
+        Second line
+      textMatch: equals
+      timeoutMs: 5000
+  - echo: Delete only the 26 characters entered by this test. Expect the empty composer to return.
+  - echo: Move the caret to the end before deleting the test draft, because refocusing can place it on the first line.
+  - tool: run-sequence
+    args:
+      steps:
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: arrow-right
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+        - tool: keyboard
+          args:
+            key: backspace
+          delayMs: 20
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: composer
+      expectedText: Write something...
+      textMatch: equals
+      timeoutMs: 5000
+  - echo: Close the iOS keyboard by dragging the message list, then verify the composer remains empty.
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: space
+      timeoutMs: 5000
+  - swipe:
+      from:
+        id: report-actions-list
+      to:
+        x: 0.5
+        y: 0.899
+      duration: 900
+      momentum: false
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: space
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: composer
+      expectedText: Write something...
+      textMatch: equals
+      timeoutMs: 5000
+executionPrerequisite: Expensify keyboard is signed in on an iPhone 18 Pro with iOS 27, in portrait and English locale.
+  The personal chat has fully loaded several pages of messages and is at the newest action. The composer is empty, the
+  software keyboard is closed, and no developer overlays cover the chat. The cancellation touch path is calibrated to
+  this device class.
