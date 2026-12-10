@@ -148,7 +148,7 @@ describe('useReportActionsNewActionLiveTail', () => {
         act(() => newActionHandler?.(true, getFakeReportAction(1, {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT})));
         // Then reveal the cached live tail and release the override after scrolling
         expect(params.setTreatAsNoPaginationAnchor).toHaveBeenLastCalledWith(true);
-        expect(mockNavigationSetParams.mock.calls).toEqual([[{reportActionID: ''}]]);
+        expect(mockNavigationSetParams.mock.calls).toEqual([[{reportActionID: '', reportActionAlignment: undefined}]]);
         act(() => result.current.completeLiveTailPruneAfterScrollToBottom());
         expect(params.setTreatAsNoPaginationAnchor).toHaveBeenLastCalledWith(false);
     });
@@ -216,7 +216,7 @@ describe('useReportActionsNewActionLiveTail', () => {
 
         // Then the chat leaves the link for the cached newest messages, so the send and its error are visible, and a subsequent send can request the page again.
         expect(params.setTreatAsNoPaginationAnchor).toHaveBeenLastCalledWith(true);
-        expect(mockNavigationSetParams.mock.calls).toEqual([[{reportActionID: ''}]]);
+        expect(mockNavigationSetParams.mock.calls).toEqual([[{reportActionID: '', reportActionAlignment: undefined}]]);
         await waitFor(() => expect(result.current.isScrollToBottomEnabled).toBe(true));
         act(() => result.current.completeLiveTailPruneAfterScrollToBottom());
         expect(params.setTreatAsNoPaginationAnchor).toHaveBeenLastCalledWith(false);
@@ -258,7 +258,7 @@ describe('useReportActionsNewActionLiveTail', () => {
         expect(mockNavigationSetParams).not.toHaveBeenCalled();
         rerender({...available, treatAsNoPaginationAnchor: true, hasNewestReportAction: true});
         await waitFor(() => expect(result.current.isScrollToBottomEnabled).toBe(true));
-        expect(mockNavigationSetParams).toHaveBeenCalledWith({reportActionID: ''});
+        expect(mockNavigationSetParams).toHaveBeenCalledWith({reportActionID: '', reportActionAlignment: undefined});
         expect(mockGlobalSetParams).not.toHaveBeenCalled();
     });
 
@@ -404,7 +404,7 @@ describe('withNavigationFallback stub', () => {
 
     it('reports every swallowed navigation call at alert level so it is findable in Sentry', () => {
         // Given a tree rendered outside a navigator screen, where every navigation action is inert
-        FALLBACK_NAVIGATION_CONTEXT_VALUE.setParams({reportActionID: ''});
+        FALLBACK_NAVIGATION_CONTEXT_VALUE.setParams({reportActionID: '', reportActionAlignment: undefined});
         FALLBACK_NAVIGATION_CONTEXT_VALUE.goBack();
 
         // Then each swallowed call is reported with the method that was called, so it cannot pass unnoticed
@@ -424,7 +424,7 @@ describe('withNavigationFallback stub', () => {
     });
 
     it('exposes callable navigation methods that do not throw', () => {
-        expect(() => FALLBACK_NAVIGATION_CONTEXT_VALUE.setParams({reportActionID: ''})).not.toThrow();
+        expect(() => FALLBACK_NAVIGATION_CONTEXT_VALUE.setParams({reportActionID: '', reportActionAlignment: undefined})).not.toThrow();
         expect(() => FALLBACK_NAVIGATION_CONTEXT_VALUE.navigate('Report')).not.toThrow();
         expect(() => FALLBACK_NAVIGATION_CONTEXT_VALUE.goBack()).not.toThrow();
         expect(() => FALLBACK_NAVIGATION_CONTEXT_VALUE.dispatch({type: 'NOOP'})).not.toThrow();
