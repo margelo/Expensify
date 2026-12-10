@@ -51,7 +51,12 @@ type UseReportActionsNewActionLiveTailParams = {
     liveTailRequestResults: OnyxTypes.ReportPaginationState['liveTailRequestResults'];
 };
 
-type LiveTailJump = {stage: 'idle' | 'await_prune'} | {stage: 'open_report'; requestID: string; expiresAt: number} | {stage: 'await_scroll'; newestActionID?: string};
+type LiveTailJump =
+    | {stage: 'idle' | 'await_prune'}
+    | {stage: 'open_report'; requestID: string; expiresAt: number}
+    | {stage: 'await_scroll'; newestActionID: string; expiresAt: number}
+    // Offline, the cached newest actions are shown without a request, so there is no page to wait for.
+    | {stage: 'await_scroll'; newestActionID?: undefined};
 const PENDING_SENT_ACTION_TIMEOUT_MS = 5000;
 
 /**
@@ -79,6 +84,8 @@ function useReportActionsNewActionLiveTail({
     const navigation = useNavigation<PlatformStackNavigationProp<ReportsSplitNavigatorParamList, typeof SCREENS.REPORT>>();
     const isInSidePanel = useIsInSidePanel();
     const liveTailJumpRef = useRef<LiveTailJump>({stage: 'idle'});
+    // The retry reuses these instead of reading Onyx inside the effect that sees the skipped page.
+    const liveTailParamsRef = useRef<Parameters<typeof openReport>[0] | undefined>(undefined);
     const [isScrollToBottomEnabled, setIsScrollToBottomEnabled] = useState(false);
     const [pendingScrollActionID, setPendingScrollActionID] = useState<string>();
     const [scrollRequestReportID, setScrollRequestReportID] = useState(reportID);
@@ -97,7 +104,7 @@ function useReportActionsNewActionLiveTail({
 
     const isPendingScrollActionRendered = !!pendingScrollActionID && renderedVisibleReportActions.some((item) => item.reportActionID === pendingScrollActionID);
 
-    const openReportAtLiveTail = async (liveTailRequestID: string) => {
+    const openReportAtLiveTail = async (liveTailRequestID?: string) => {
         const [conciergeReportID, introSelected, onboarding, session, fullPolicySnapshotData] = await Onyx.multiGet([
             ONYXKEYS.CONCIERGE_REPORT_ID,
             ONYXKEYS.NVP_INTRO_SELECTED,
@@ -108,9 +115,8 @@ function useReportActionsNewActionLiveTail({
         const conciergeChat = await Onyx.get(`${ONYXKEYS.COLLECTION.REPORT}${conciergeReportID}`);
         const {isSelfTourViewed, hasCompletedGuidedSetupFlow} = guidedSetupAndTourStatusSelector(onboarding);
         const fullPolicySnapshotLastModified = fullPolicySnapshotLastModifiedSelector(fullPolicySnapshotData);
-        openReport({
+        const params = {
             reportID,
-            liveTailRequestID,
             introSelected,
             conciergeChat,
             hasReportActions: true,
@@ -118,13 +124,19 @@ function useReportActionsNewActionLiveTail({
             isSelfTourViewed,
             hasCompletedGuidedSetupFlow,
             fullPolicySnapshot: policyID && fullPolicySnapshotLastModified ? {policyID, lastModified: fullPolicySnapshotLastModified} : undefined,
-        });
+        };
+        liveTailParamsRef.current = params;
+        openReport({...params, liveTailRequestID});
     };
 
     const requestLiveTailJump = () => {
         const now = Date.now();
         const jump = liveTailJumpRef.current;
-        if ((jump.stage === 'open_report' && jump.expiresAt > now) || jump.stage === 'await_prune') {
+        // A later response that found newer actions strips the marker from the page this jump waits for, so the jump can never finish.
+        const hasJumpLostItsPage =
+            jump.stage === 'await_scroll' && 'expiresAt' in jump && !!reportActionPages?.some((page) => page.at(0) !== CONST.PAGINATION_START_ID && page.includes(jump.newestActionID));
+        // A pending jump already brings this send into view. Replacing it could lose a successful page if the new request fails.
+        if (!hasJumpLostItsPage && (('expiresAt' in jump && jump.expiresAt > now) || jump.stage === 'await_prune')) {
             return;
         }
         if (isOffline) {
@@ -233,24 +245,39 @@ function useReportActionsNewActionLiveTail({
     });
 
     useEffect(() => {
+        const leaveLinkForNewestActions = () => {
+            clearLinkedActionParam();
+            liveTailJumpRef.current = {stage: 'await_prune'};
+            setIsFloatingMessageCounterVisible(false);
+            // Defer so this effect does not synchronously chain a second render from setState (eslint react-hooks/set-state-in-effect).
+            queueMicrotask(() => {
+                setShouldScrollToBottom(true);
+            });
+        };
+
         if (liveTailJumpRef.current.stage === 'open_report') {
-            const {requestID} = liveTailJumpRef.current;
+            const {requestID, expiresAt} = liveTailJumpRef.current;
             const result = liveTailRequestResults?.[requestID];
             if (!result?.settled) {
                 return;
             }
 
             clearLiveTailRequestResult(reportID, requestID);
+            if (result.shouldRetry && liveTailParamsRef.current) {
+                // The page was skipped while a collection replacement was buffered. That replacement has committed by now.
+                const retryID = rand64();
+                liveTailJumpRef.current = {stage: 'open_report', requestID: retryID, expiresAt: Date.now() + millisecondsInWeek};
+                openReport({...liveTailParamsRef.current, liveTailRequestID: retryID});
+                return;
+            }
             if (!result.newestActionID) {
-                // Keep the historical route when this request failed or the update manager discarded its page.
-                liveTailJumpRef.current = {stage: 'idle'};
-                if (treatAsNoPaginationAnchor) {
-                    setTreatAsNoPaginationAnchor(false);
-                }
+                // The request failed or the update manager discarded its page. Show the cached newest actions, as offline, so the send and its error stay visible.
+                setTreatAsNoPaginationAnchor(true);
+                leaveLinkForNewestActions();
                 return;
             }
 
-            liveTailJumpRef.current = {stage: 'await_scroll', newestActionID: result.newestActionID};
+            liveTailJumpRef.current = {stage: 'await_scroll', newestActionID: result.newestActionID, expiresAt};
         }
 
         if (liveTailJumpRef.current.stage !== 'await_scroll') {
@@ -272,13 +299,7 @@ function useReportActionsNewActionLiveTail({
             return;
         }
 
-        clearLinkedActionParam();
-        liveTailJumpRef.current = {stage: 'await_prune'};
-        setIsFloatingMessageCounterVisible(false);
-        // Defer so this effect does not synchronously chain a second render from setState (eslint react-hooks/set-state-in-effect).
-        queueMicrotask(() => {
-            setShouldScrollToBottom(true);
-        });
+        leaveLinkForNewestActions();
     }, [
         hasNewestReportAction,
         isOffline,
