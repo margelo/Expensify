@@ -404,7 +404,7 @@ describe('withNavigationFallback stub', () => {
 
     it('reports every swallowed navigation call at alert level so it is findable in Sentry', () => {
         // Given a tree rendered outside a navigator screen, where every navigation action is inert
-        FALLBACK_NAVIGATION_CONTEXT_VALUE.setParams({reportActionID: '', reportActionAlignment: undefined});
+        FALLBACK_NAVIGATION_CONTEXT_VALUE.setParams({reportActionID: ''});
         FALLBACK_NAVIGATION_CONTEXT_VALUE.goBack();
 
         // Then each swallowed call is reported with the method that was called, so it cannot pass unnoticed
@@ -424,7 +424,7 @@ describe('withNavigationFallback stub', () => {
     });
 
     it('exposes callable navigation methods that do not throw', () => {
-        expect(() => FALLBACK_NAVIGATION_CONTEXT_VALUE.setParams({reportActionID: '', reportActionAlignment: undefined})).not.toThrow();
+        expect(() => FALLBACK_NAVIGATION_CONTEXT_VALUE.setParams({reportActionID: ''})).not.toThrow();
         expect(() => FALLBACK_NAVIGATION_CONTEXT_VALUE.navigate('Report')).not.toThrow();
         expect(() => FALLBACK_NAVIGATION_CONTEXT_VALUE.goBack()).not.toThrow();
         expect(() => FALLBACK_NAVIGATION_CONTEXT_VALUE.dispatch({type: 'NOOP'})).not.toThrow();
