@@ -1,6 +1,6 @@
 import {act, renderHook} from '@testing-library/react-native';
 
-import useReportActionsScroll from '@hooks/useReportActionsScroll';
+import useReportActionsScrollBehavior from '@hooks/useReportActionsScrollBehavior';
 
 import type Navigation from '@libs/Navigation/Navigation';
 
@@ -176,7 +176,7 @@ jest.mock('@libs/Browser', () => ({
     isSafari: () => mockIsSafari,
 }));
 
-type ScrollParams = Parameters<typeof useReportActionsScroll>[0];
+type ScrollParams = Parameters<typeof useReportActionsScrollBehavior>[0];
 
 const mockMarkNewestActionAsRead = jest.fn();
 const mockCompleteSkippedMarkAsRead = jest.fn();
@@ -241,7 +241,7 @@ function wrapper({children}: {children: ReactNode}) {
 }
 
 async function renderScroll(overrides: Partial<ScrollParams> = {}) {
-    const utils = renderHook((props: ScrollParams) => useReportActionsScroll(props), {initialProps: buildParams(overrides), wrapper});
+    const utils = renderHook((props: ScrollParams) => useReportActionsScrollBehavior(props), {initialProps: buildParams(overrides), wrapper});
     await waitForBatchedUpdatesWithAct();
     return utils;
 }
@@ -284,7 +284,7 @@ function queueAnimationFrames() {
     };
 }
 
-describe('useReportActionsScroll', () => {
+describe('useReportActionsScrollBehavior', () => {
     beforeAll(() => {
         Onyx.init({keys: ONYXKEYS});
     });

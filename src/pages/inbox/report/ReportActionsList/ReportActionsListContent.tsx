@@ -49,8 +49,8 @@ import type {ReportActionsListProps} from './types';
 
 import ReportActionsListFloatingMessageCounter from './ReportActionsListFloatingMessageCounter';
 import useReportActionsListData from './useReportActionsListData';
+import useReportActionsListProps from './useReportActionsListProps';
 import useReportActionsListRenderItem from './useReportActionsListRenderItem';
-import useReportActionsListScroll from './useReportActionsListScroll';
 import useReportActionsListTelemetry from './useReportActionsListTelemetry';
 
 const REPORT_ACTIONS_DRAW_DISTANCE = 1500;
@@ -60,7 +60,7 @@ const REPORT_ACTIONS_ESTIMATED_ITEM_SIZE = 50;
 
 /**
  * Renders the report-actions list. Reads its data from `ReportActionsListStateContext` / `ReportActionsListActionsContext` and holds the
- * UI-close hooks (`useUnreadMarker` / `useMarkAsRead` / `useReportActionsScroll`). `ReportActionsSkeletonGuard`
+ * UI-close hooks (`useUnreadMarker` / `useMarkAsRead` / `useReportActionsScrollBehavior`). `ReportActionsSkeletonGuard`
  * mounts it only once content is ready, so those hooks never run while a skeleton shows.
  */
 function ReportActionsListContent({reportID, onLayout}: ReportActionsListProps) {
@@ -160,7 +160,7 @@ function ReportActionsListContent({reportID, onLayout}: ReportActionsListProps) 
         scrollToBottomAndMarkReportAsRead,
         scrollToActionBadgeTarget,
         allowActionOverflow,
-    } = useReportActionsListScroll({
+    } = useReportActionsListProps({
         reportID,
         isDraftPendingCompletion,
         // Hidden surveys still prove that the selected page contains the newest action.
