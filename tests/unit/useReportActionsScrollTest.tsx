@@ -183,6 +183,7 @@ function makeAction(reportActionID: string, overrides: Partial<ReportAction> = {
 function buildParams(overrides: Partial<ScrollParams> = {}): ScrollParams {
     return {
         reportID: REPORT_ID,
+        newerActionsSkeletonHeight: undefined,
         report: createMockReport({reportID: REPORT_ID}),
         transactionThreadReport: undefined,
         parentReportAction: undefined,
@@ -347,6 +348,25 @@ describe('useReportActionsScroll', () => {
             expect(result.current.shouldFocusToTopOnMount).toBe(false);
             expect(result.current.initialScrollIndex).toBe(0);
             expect(result.current.initialScrollIndexParams).toEqual({viewPosition: 1, viewOffset: CONST.REPORT.ACTIONS.LINKED_MESSAGE_OFFSET});
+        });
+
+        it('scrolls past the skeleton below a linked newest message to reach the usual linked offset', async () => {
+            // Given a linked message is the newest loaded one, and the list shows a skeleton below it while newer messages load
+            mockRouteParams = {reportActionID: LINKED_ACTION_ID};
+            const linkedAction = makeAction(LINKED_ACTION_ID);
+            const skeletonHeight = 800;
+
+            // When the list reads its initial position
+            const {result} = await renderScroll({
+                hasNewerActions: true,
+                newerActionsSkeletonHeight: skeletonHeight,
+                sortedVisibleReportActions: [linkedAction],
+                renderedVisibleReportActions: [linkedAction],
+            });
+
+            // Then the skeleton's height is added, because FlashList leaves the inverted list's header out of its offsets
+            expect(result.current.initialScrollIndex).toBe(0);
+            expect(result.current.initialScrollIndexParams).toEqual({viewPosition: 1, viewOffset: CONST.REPORT.ACTIONS.LINKED_MESSAGE_OFFSET + skeletonHeight});
         });
 
         it('falls back to the unread marker action as the initial scroll key', async () => {

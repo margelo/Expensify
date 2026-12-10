@@ -1,12 +1,16 @@
 import type {ViewableItemsChangedHandler} from '@components/FlashList/types';
 
+import useNetwork from '@hooks/useNetwork';
+import useNewerActionsSkeleton from '@hooks/useNewerActionsSkeleton';
 import useOnyx from '@hooks/useOnyx';
+import usePrevious from '@hooks/usePrevious';
 import useReportActionsScroll from '@hooks/useReportActionsScroll';
 import useReportScrollManager from '@hooks/useReportScrollManager';
 import useWindowDimensions from '@hooks/useWindowDimensions';
 
 import isSearchTopmostFullScreenRoute from '@libs/Navigation/helpers/isSearchTopmostFullScreenRoute';
 import TransitionTracker from '@libs/Navigation/TransitionTracker';
+import {shouldReportAlignToTop} from '@libs/ReportUtils';
 
 import {useActionListRef} from '@pages/inbox/ActionListContext';
 import {useReportActionsListActions, useReportActionsListState} from '@pages/inbox/report/ReportActionsListContext';
@@ -21,7 +25,7 @@ import type * as OnyxTypes from '@src/types/onyx';
 import type {LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent} from 'react-native';
 import type {OnyxEntry} from 'react-native-onyx';
 
-import {useEffect, useEffectEvent, useRef} from 'react';
+import {useEffect, useEffectEvent, useLayoutEffect, useRef} from 'react';
 
 import type {UseReportActionsListScrollParams} from './types';
 
@@ -70,6 +74,18 @@ function useReportActionsListScroll({
     const listID = [reportID, linkedReportActionID, hasOnceLoadedReportActions ? undefined : oldestUnreadReportAction?.reportActionID].join(':');
 
     const listRef = useActionListRef();
+    const {isOffline} = useNetwork();
+
+    const {shouldShowNewerActionsSkeleton, hideNewerActionsSkeleton} = useNewerActionsSkeleton({
+        listID,
+        linkedReportActionID,
+        newestLoadedReportActionID: sortedVisibleReportActions.at(0)?.reportActionID,
+        hasNewerActions,
+        isOffline,
+        shouldBeAlignedToTop: shouldReportAlignToTop(report, parentReportAction),
+    });
+    // A window's height reaches past the bottom of the list wherever the linked message sits.
+    const newerActionsSkeletonHeight = shouldShowNewerActionsSkeleton ? windowHeight : undefined;
     const reportScrollManager = useReportScrollManager();
 
     // Which rows are on screen, tracked so an edit started on a message the user can already see doesn't move the list.
@@ -123,6 +139,7 @@ function useReportActionsListScroll({
         onLoad,
     } = useReportActionsScroll({
         reportID,
+        newerActionsSkeletonHeight,
         report,
         transactionThreadReport,
         parentReportAction,
@@ -146,6 +163,11 @@ function useReportActionsListScroll({
     const trackScrollPositionAndThreshold = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
         trackVerticalScrolling(event);
         onScrolledOverThresholdChange(event.nativeEvent.contentOffset.y >= CONST.REPORT.ACTIONS.ACTION_VISIBLE_THRESHOLD);
+        // Once the newest page has loaded, the skeleton goes when the user reaches it. Removing it while it is off screen
+        // would move the messages, because FlashList re-measures rows it had only estimated without keeping them in place.
+        if (newerActionsSkeletonHeight !== undefined && !hasNewerActions && event.nativeEvent.contentOffset.y < newerActionsSkeletonHeight) {
+            hideNewerActionsSkeleton();
+        }
     };
 
     const trackViewableRowIndexes = (info: Parameters<ViewableItemsChangedHandler>[0]) => {
@@ -197,6 +219,18 @@ function useReportActionsListScroll({
         loadNewerChatsIfAtBottom();
     }, [hasNewerActions, newestFetchedReportActionID, canLoadNewerReportActions]);
 
+    // The skeleton goes while the user sees it, so the newest message lands at the bottom, where the skeleton was, before
+    // the frame is painted. FlashList leaves the inverted list's header out when it keeps the visible content in place.
+    // A remounted list drops the skeleton too, and has its own initial position.
+    const hadNewerActionsSkeleton = usePrevious(newerActionsSkeletonHeight) !== undefined;
+    const previousListID = usePrevious(listID);
+    useLayoutEffect(() => {
+        if (!hadNewerActionsSkeleton || newerActionsSkeletonHeight !== undefined || previousListID !== listID) {
+            return;
+        }
+        listRef.current?.scrollToOffset({offset: 0, animated: false});
+    }, [hadNewerActionsSkeleton, listID, listRef, newerActionsSkeletonHeight, previousListID]);
+
     useFollowActionBadgeTarget({
         reportID,
         actionTargetReportActionID: actionBadgeTargetID,
@@ -208,6 +242,7 @@ function useReportActionsListScroll({
 
     return {
         listID,
+        newerActionsSkeletonHeight,
         shouldBeAlignedToTop,
         isFloatingMessageCounterVisible,
         isActionBadgeAboveViewport,

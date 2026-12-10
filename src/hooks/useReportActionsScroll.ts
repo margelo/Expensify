@@ -42,6 +42,9 @@ type UseReportActionsScrollParams = {
     /** The ID of the report currently being looked at */
     reportID: string;
 
+    /** Height of the skeleton the list shows below a linked newest message while newer messages load */
+    newerActionsSkeletonHeight: number | undefined;
+
     /** The report currently being looked at */
     report: OnyxEntry<OnyxTypes.Report>;
 
@@ -143,6 +146,7 @@ type UseReportActionsScrollResult = {
 
 function useReportActionsScroll({
     reportID,
+    newerActionsSkeletonHeight,
     report,
     transactionThreadReport,
     parentReportAction,
@@ -502,7 +506,9 @@ function useReportActionsScroll({
     let initialScrollIndexParams: {viewPosition?: number; viewOffset?: number} | undefined;
     if (targetIndex >= 0) {
         initialScrollIndex = targetIndex;
-        initialScrollIndexParams = {viewPosition: 1, viewOffset: CONST.REPORT.ACTIONS.LINKED_MESSAGE_OFFSET};
+        // FlashList measures offsets from the first row and leaves out the inverted list's header, where the skeleton
+        // sits, so the skeleton's height is added to reach the linked message.
+        initialScrollIndexParams = {viewPosition: 1, viewOffset: CONST.REPORT.ACTIONS.LINKED_MESSAGE_OFFSET + (newerActionsSkeletonHeight ?? 0)};
     } else if (shouldFocusToTopOnMount) {
         initialScrollIndex = renderedVisibleReportActions.length - 1;
         initialScrollIndexParams = isMobileWebLandscape ? {viewPosition: 1, viewOffset: windowHeight} : {viewOffset: windowHeight};

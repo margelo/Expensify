@@ -14,6 +14,7 @@ import useNetwork from '@hooks/useNetwork';
 import useOnyx from '@hooks/useOnyx';
 import useRetireMerchantRuleSuggestionOnLeave from '@hooks/useRetireMerchantRuleSuggestionOnLeave';
 import useSidePanelActions from '@hooks/useSidePanelActions';
+import useStyleUtils from '@hooks/useStyleUtils';
 import useThemeStyles from '@hooks/useThemeStyles';
 import useUnreadMarker from '@hooks/useUnreadMarker';
 
@@ -42,6 +43,7 @@ import type {OnyxEntry} from 'react-native-onyx';
 
 import {useRoute} from '@react-navigation/native';
 import React, {useState} from 'react';
+import {View} from 'react-native';
 
 import type {ReportActionsListProps} from './types';
 
@@ -58,6 +60,7 @@ import useReportActionsListTelemetry from './useReportActionsListTelemetry';
  */
 function ReportActionsListContent({reportID, onLayout}: ReportActionsListProps) {
     const styles = useThemeStyles();
+    const StyleUtils = useStyleUtils();
     const {translate} = useLocalize();
     const {isProduction} = useEnvironment();
 
@@ -142,6 +145,7 @@ function ReportActionsListContent({reportID, onLayout}: ReportActionsListProps) 
     const {
         listID,
         listProps,
+        newerActionsSkeletonHeight,
         shouldBeAlignedToTop,
         isFloatingMessageCounterVisible,
         isActionBadgeAboveViewport,
@@ -203,6 +207,11 @@ function ReportActionsListContent({reportID, onLayout}: ReportActionsListProps) 
                 reportID={reportID}
                 isDraftPendingCompletion={isDraftPendingCompletion}
             />
+            {newerActionsSkeletonHeight !== undefined && (
+                <View style={[styles.overflowHidden, StyleUtils.getHeight(newerActionsSkeletonHeight)]}>
+                    <ReportActionsSkeletonView shouldAnimate={!isOffline} />
+                </View>
+            )}
         </>
     );
 
