@@ -61,9 +61,6 @@ type UseReportActionsListRenderItemParams = Pick<
         reportNameValuePairs: OnyxEntry<OnyxTypes.ReportNameValuePairs>;
         isReportArchived: boolean;
         sortedReportActions: OnyxTypes.ReportAction[];
-        shouldShowSkeletonBelowLinkedAction: boolean;
-        hasRowsBelowLinkedAction: boolean;
-        hideSkeletonBelowLinkedAction: () => void;
     };
 
 type UseReportActionsListTelemetryParams = {

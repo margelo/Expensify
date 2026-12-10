@@ -150,9 +150,6 @@ function ReportActionsListContent({reportID, onLayout}: ReportActionsListProps) 
         loadedInitialViewportListID,
         shouldShowInitialViewportSkeleton,
         shouldShowNewerActionsSkeleton,
-        shouldShowSkeletonBelowLinkedAction,
-        hasRowsBelowLinkedAction,
-        hideSkeletonBelowLinkedAction,
         shouldBeAlignedToTop,
         isFloatingMessageCounterVisible,
         isActionBadgeAboveViewport,
@@ -198,9 +195,6 @@ function ReportActionsListContent({reportID, onLayout}: ReportActionsListProps) 
         sortedReportActions,
         unreadMarkerReportActionID,
         linkedReportActionID,
-        shouldShowSkeletonBelowLinkedAction,
-        hasRowsBelowLinkedAction,
-        hideSkeletonBelowLinkedAction,
     });
 
     const latestActionsFooter = (
@@ -226,12 +220,7 @@ function ReportActionsListContent({reportID, onLayout}: ReportActionsListProps) 
                 reportID={reportID}
                 isDraftPendingCompletion={isDraftPendingCompletion}
             />
-            {shouldShowNewerActionsSkeleton && (
-                // While the linked row shows its own skeleton, this one only keeps the content tall enough for the link to open near the top
-                <View style={shouldShowSkeletonBelowLinkedAction && styles.opacity0}>
-                    <ReportActionsSkeletonView shouldAnimate={!isOffline && !shouldShowSkeletonBelowLinkedAction} />
-                </View>
-            )}
+            {shouldShowNewerActionsSkeleton && <ReportActionsSkeletonView shouldAnimate={!isOffline} />}
         </>
     );
 

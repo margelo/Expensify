@@ -43,7 +43,6 @@ import React from 'react';
 import type {UseReportActionsListRenderItemParams} from './types';
 
 import ReportActionsListRow from './ReportActionsListRow';
-import SkeletonBelowLinkedAction from './SkeletonBelowLinkedAction';
 
 /** Builds the report-actions row renderer and the `extraData` values that must re-render rows when they change. */
 function useReportActionsListRenderItem({
@@ -66,9 +65,6 @@ function useReportActionsListRenderItem({
     isDraftPendingCompletion,
     unreadMarkerReportActionID,
     linkedReportActionID,
-    shouldShowSkeletonBelowLinkedAction,
-    hasRowsBelowLinkedAction,
-    hideSkeletonBelowLinkedAction,
 }: UseReportActionsListRenderItemParams) {
     const {report, hasNewerActions, transactionThreadReport, parentReportActionForTransactionThread, parentReportAction, persistedReportActionIDs} = useReportActionsListState();
 
@@ -139,7 +135,7 @@ function useReportActionsListRenderItem({
             !isConsecutiveChronosAutomaticTimerAction(reportActionsToRender, canonicalIndex, chatIncludesChronosWithID(reportAction?.reportID), isOffline) &&
             isConsecutiveActionMadeByPreviousActor(reportActionsToRender, canonicalIndex, isOffline);
 
-        const row = (
+        return (
             <ReportActionsListRow
                 index={index}
                 isNewest={index === listData.length - 1}
@@ -166,23 +162,6 @@ function useReportActionsListRenderItem({
                 shouldDisableContextMenuForConciergeDraft={shouldDisableContextMenuForConciergeDraft}
             />
         );
-        if (reportAction.reportActionID !== linkedReportActionID) {
-            return row;
-        }
-        // The linked row always renders as a fragment, so removing the skeleton does not remount the row.
-        return (
-            <>
-                {row}
-                {shouldShowSkeletonBelowLinkedAction && (
-                    <SkeletonBelowLinkedAction
-                        linkedAction={reportAction}
-                        linkedActionIndex={index}
-                        hasNewerRows={hasRowsBelowLinkedAction}
-                        onNewerRowMeasured={hideSkeletonBelowLinkedAction}
-                    />
-                )}
-            </>
-        );
     };
 
     // Ensure row presentation updates when these values change without changing the action data.
@@ -195,8 +174,6 @@ function useReportActionsListRenderItem({
         latestConciergeFeedbackActionIDs,
         expandedSystemMessageReportActionIDs,
         focusRequestedReportActionID,
-        shouldShowSkeletonBelowLinkedAction,
-        hasRowsBelowLinkedAction,
     ];
 
     return {renderItem, extraData};

@@ -33,8 +33,6 @@ type ActionListRef = {
     getState?: () =>
         | {
               positionByKey: (key: string) => number | undefined;
-              sizeAtIndex?: (index: number) => number | undefined;
-              elementAtIndex?: (index: number) => unknown;
               headerSize?: number;
               /** The list's current scroll offset, including adjustments LegendList has requested but the native list has not reported yet. */
               scroll?: number;

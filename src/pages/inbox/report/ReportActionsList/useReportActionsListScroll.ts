@@ -176,9 +176,6 @@ function useReportActionsListScroll({
         initialScrollIndex,
         initialScrollIndexParams,
         shouldShowNewerActionsSkeleton,
-        shouldShowSkeletonBelowLinkedAction,
-        hasRowsBelowLinkedAction,
-        hideSkeletonBelowLinkedAction,
         onLoad,
         onItemSizeChanged,
         trackLinkedMessageScroll,
@@ -264,8 +261,8 @@ function useReportActionsListScroll({
         onViewableItemsChanged(info);
     };
 
-    // Runs when a row needs it (on hover, or for the skeleton below a linked action), because recycled containers aren't
-    // always mounted at their index when viewability changes.
+    // Runs when a row needs it (on hover), because recycled containers aren't always mounted at their index when
+    // viewability changes.
     const allowActionOverflow = (action: OnyxTypes.ReportAction) => {
         const index = legendListRef.current?.getState().indexByKey(getReportActionKey(action));
         if (index !== undefined) {
@@ -400,9 +397,6 @@ function useReportActionsListScroll({
         loadedInitialViewportListID,
         shouldShowInitialViewportSkeleton,
         shouldShowNewerActionsSkeleton,
-        shouldShowSkeletonBelowLinkedAction,
-        hasRowsBelowLinkedAction,
-        hideSkeletonBelowLinkedAction,
         shouldBeAlignedToTop,
         isFloatingMessageCounterVisible,
         isActionBadgeAboveViewport,
